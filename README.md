@@ -1,5 +1,7 @@
 # fx-quant
 
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/vannghj/fx-quant/blob/main/notebooks/quickstart.ipynb)
+
 Base project for forex quant research in Python: load data, run a vectorized
 backtest with realistic costs, and test sample strategies.
 
