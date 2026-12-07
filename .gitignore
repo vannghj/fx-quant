@@ -10,7 +10,7 @@ venv/
 .env
 
 # Data and outputs (large, regenerate locally)
-data/
+/data/
 reports/
 *.parquet
 
