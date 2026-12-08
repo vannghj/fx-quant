@@ -13,7 +13,9 @@ class Instrument:
 
 
 def pip_size_for(symbol: str) -> float:
-    return 0.01 if symbol.upper().endswith("JPY") else 0.0001
+    sym = symbol.upper()
+    # JPY pairs and gold quote a pip as 0.01 (e.g. XAU_USD 25 pips = $0.25).
+    return 0.01 if sym.endswith("JPY") or sym.startswith("XAU") else 0.0001
 
 
 # Rough typical spreads for a retail ECN-like account. Adjust to your broker.

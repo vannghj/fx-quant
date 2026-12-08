@@ -48,6 +48,7 @@ def test_flat_signal_is_flat(prices):
 def test_jpy_pip_size():
     assert get_instrument("USD_JPY").pip_size == 0.01
     assert get_instrument("EUR_USD").pip_size == 0.0001
+    assert get_instrument("XAU_USD").pip_size == 0.01
 
 
 def test_tsmom_respects_cap(prices):

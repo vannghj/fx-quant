@@ -14,6 +14,9 @@ src/fxquant/
   instruments.py        pip size, default spreads per pair
   data/loader.py        load CSV/parquet -> normalized OHLC, resample
   data/oanda.py         download candles from OANDA v20 API
+  data/yahoo.py         download daily candles from Yahoo Finance (no account)
+  data/histdata.py      read HistData.com 1-minute zips (bid, UTC)
+  data/quality.py       data checks: bad ticks, gaps, flat bars
   data/synthetic.py     random-walk data for pipeline tests
   backtest/engine.py    vectorized backtest (1-bar signal delay, spread costs)
   backtest/metrics.py   CAGR, Sharpe, max drawdown, turnover, cost drag
@@ -21,6 +24,8 @@ src/fxquant/
   plotting.py           equity + drawdown chart
 scripts/
   fetch_oanda.py        download data to data/
+  fetch_yahoo.py        download daily data for 10 pairs to data/, drop bad ticks
+  build_histdata.py     HistData 1-minute zips -> M5/M15 parquet
   run_backtest.py       run a strategy, print metrics, save chart to reports/
 tests/                  engine sanity tests (lookahead, costs), data loader tests
 ```
@@ -78,7 +83,41 @@ checks that the pipeline works.
 
 ### Real data
 
-Option A: OANDA practice account (free). Copy `.env.example` to `.env`
+Quickest: Yahoo Finance daily bars, no account needed. This downloads 10
+pairs (EUR_USD, GBP_USD, USD_JPY, AUD_USD, USD_CAD, USD_CHF, NZD_USD,
+EUR_JPY, GBP_JPY, XAU_USD) from 1996–2006 onwards, about 7 MB, saves
+`data/<PAIR>_D.parquet`, drops bad ticks and prints a data-quality table:
+
+```bash
+python scripts/fetch_yahoo.py
+python scripts/run_backtest.py --data data/EUR_USD_D.parquet --symbol EUR_USD --strategy tsmom
+```
+
+Yahoo caveats (details in `src/fxquant/data/yahoo.py`):
+
+- FX close is a daily snapshot taken near 00:00 London, and high/low cover a
+  different window. Build signals from close only on this data.
+- XAU_USD is the COMEX gold future `GC=F`, not spot gold. Its bars before
+  2008 are often flat (open = high = low = close).
+- August 2008 has a gap of 2–4 weeks in some pairs.
+
+Intraday (M5/M15) without an account: HistData.com 1-minute bars. Download
+"Generic ASCII" -> "1-Minute Bar Quotes" zips (one per pair and year, or per
+month for the current year) from
+https://www.histdata.com/download-free-forex-data/ into `data/histdata/`,
+then:
+
+```bash
+python scripts/build_histdata.py
+python scripts/run_backtest.py --data data/EUR_USD_M5.parquet --symbol EUR_USD --strategy ma_cross --param fast=12 --param slow=48
+```
+
+This writes `data/<PAIR>_M5.parquet` and `data/<PAIR>_M15.parquet` in UTC.
+HistData prices are bid only (no ask), so the spread is a model, not a
+measurement. Strategy parameters are in bars, so tune them per timeframe.
+
+Option A: OANDA practice account (free), for intraday data and prices that
+match a real broker. Copy `.env.example` to `.env`
 (`cp .env.example .env` on macOS/Linux, `Copy-Item .env.example .env` on
 Windows), add your API key, then:
 
